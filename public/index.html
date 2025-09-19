@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Food AI App</title>
+  <style>
+    body{font-family:sans-serif;max-width:800px;margin:2rem auto;padding:1rem}
+    .card{border:1px solid #ddd;padding:1rem;border-radius:8px;margin-bottom:1rem}
+    img{max-width:100%;border-radius:8px;margin-top:8px}
+    button{background:#2563eb;color:#fff;padding:8px 12px;border:none;border-radius:6px;cursor:pointer}
+    pre{background:#f4f4f4;padding:12px;border-radius:8px;white-space:pre-wrap}
+  </style>
+</head>
+<body>
+  <h1>🍽️ Food AI App</h1>
+
+  <div class="card">
+    <input type="file" id="file" accept="image/*" capture="environment">
+    <br>
+    <img id="preview" style="display:none" />
+    <br><br>
+    <button id="sendBtn">วิเคราะห์อาหาร</button>
+  </div>
+
+  <div class="card">
+    <h3>ผลลัพธ์</h3>
+    <div id="status">ยังไม่ได้วิเคราะห์</div>
+    <pre id="output"></pre>
+  </div>
+
+<script>
+const fileInput = document.getElementById('file');
+const preview = document.getElementById('preview');
+fileInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  preview.src = URL.createObjectURL(f);
+  preview.style.display = 'block';
+});
+
+document.getElementById('sendBtn').addEventListener('click', async () => {
+  const f = fileInput.files[0];
+  if (!f) return alert('กรุณาเลือกรูปก่อน');
+  document.getElementById('status').innerText = '⏳ กำลังส่งรูปไปวิเคราะห์...';
+  const fd = new FormData();
+  fd.append('image', f);
+  try {
+    const res = await fetch('/api/analyze', { method: 'POST', body: fd });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    // server จะส่ง { output: "text from model" }
+    const txt = data.output || JSON.stringify(data);
+    // ถ้าเป็น JSON string ให้พยายาม parse เพื่อโชว์เป็น object
+    let pretty;
+    try {
+      const parsed = JSON.parse(txt);
+      pretty = JSON.stringify(parsed, null, 2);
+    } catch {
+      pretty = txt;
+    }
+    document.getElementById('status').innerText = '✅ วิเคราะห์เสร็จ';
+    document.getElementById('output').innerText = pretty;
+  } catch (err) {
+    document.getElementById('status').innerText = '❌ เกิดข้อผิดพลาด: ' + err.message;
+    document.getElementById('output').innerText = '';
+    console.error(err);
+  }
+});
+</script>
+</body>
+</html>
